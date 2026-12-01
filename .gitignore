@@ -39,3 +39,19 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# env files (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# logs and temp
+*.log
+*.tmp
+
+# Not uploaded: tests and development-only files (kept locally)
+/tests/
+/backend/test/
+/.claude/
+/AGENTS.md
+.gitkeep

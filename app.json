@@ -2,6 +2,7 @@
   "expo": {
     "name": "video-downloader",
     "slug": "video-downloader",
+    "scheme": "videodownloader",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,6 +20,23 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-video",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Allow Video Downloader to save downloaded videos to your gallery.",
+          "photosPermission": "Allow Video Downloader to find its album in your gallery.",
+          "granularPermissions": [
+            "video"
+          ]
+        }
+      ],
+      "expo-sharing"
+    ]
   }
 }
