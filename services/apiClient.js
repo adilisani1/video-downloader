@@ -27,6 +27,10 @@ export function getApiErrorMessage(error) {
   if (error?.response) {
     return `Server error (${error.response.status}). Please try again.`;
   }
+  // Hosted HTTPS backend: the same-Wi-Fi hint only applies to a local development server.
+  if (/^https:\/\//i.test(API_URL)) {
+    return "Can't reach the server. Check your internet connection. Some Wi-Fi networks (for example office networks) block this service; try mobile data.";
+  }
   return `Can't reach the server at ${API_URL}. Check that the backend is running and your phone is on the same Wi-Fi.`;
 }
 
