@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { PLATFORMS } from '../constants/platforms';
 import { COLORS, FONT, RADIUS, SPACING } from '../constants/theme';
-import { formatKey, isPreparedDownload, sortFormatsForDisplay } from '../utils/formatSelection';
+import { formatKey, isPreparedDownload, selectQualityOptions } from '../utils/formatSelection';
 import FormatRow from './FormatRow';
 import PlatformIcon from './PlatformIcon';
 
 export default function VideoInfoCard({ info, selectedKey, onSelect }) {
-  const formats = sortFormatsForDisplay(info.formats);
+  // At most two options with audio (about 720p and 480p); video-only formats are not offered.
+  const formats = selectQualityOptions(info.formats);
   const hasPrepared = formats.some(isPreparedDownload);
   const issues = Array.isArray(info.renderIssues) ? info.renderIssues : [];
 
@@ -30,11 +31,11 @@ export default function VideoInfoCard({ info, selectedKey, onSelect }) {
         {info.title || `${PLATFORMS[info.platform]?.label || 'Video'} ${info.id || ''}`.trim()}
       </Text>
 
-      {!info.hasCompleteVideo && !formats.some((f) => isPreparedDownload(f) && f.hasAudio) ? (
+      {formats.length === 0 ? (
         <View style={styles.note}>
           <Ionicons name="warning-outline" size={14} color={COLORS.error} />
           <Text style={[styles.noteText, styles.warningText]}>
-            No direct format with audio is available for this video.
+            No downloadable quality with audio is available for this video.
           </Text>
         </View>
       ) : null}
