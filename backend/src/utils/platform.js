@@ -2,11 +2,13 @@ const PLATFORM_PATTERNS = {
   youtube:
     /^(https?:\/\/)?(www\.|m\.|music\.)?(youtube\.com\/(watch\?(.*&)?v=|shorts\/|embed\/|live\/)[\w-]{11}|youtu\.be\/[\w-]{11})/i,
   instagram: /^(https?:\/\/)?(www\.)?instagram\.com\/(p|reel|reels|tv)\/[\w-]+/i,
+  // Reels, shared reel/video links, watch links, page videos and fb.watch short links.
+  facebook: /^(https?:\/\/)?((www|m|web|mbasic)\.)?(facebook\.com\/(reel\/\d+|share\/(r|v)\/[\w-]+|watch\/?\?(.*&)?v=\d+|[\w.-]+\/videos\/([\w.-]+\/)?\d+)|fb\.watch\/[\w-]+)/i,
 };
 
 const SUPPORTED_PLATFORMS = Object.keys(PLATFORM_PATTERNS);
 
-/** Returns 'youtube' | 'instagram' | null. */
+/** Returns 'youtube' | 'instagram' | 'facebook' | null. */
 function detectPlatform(url) {
   const value = String(url || '').trim();
   return SUPPORTED_PLATFORMS.find((id) => PLATFORM_PATTERNS[id].test(value)) || null;
@@ -37,4 +39,32 @@ function extractInstagramShortcode(url) {
   return match ? match[1] : null;
 }
 
-module.exports = { SUPPORTED_PLATFORMS, detectPlatform, extractYouTubeId, extractInstagramShortcode };
+/**
+ * Canonical Facebook URL sent to the provider and used as the cache key: https, one host spelling,
+ * no tracking parameters (only `v` is kept for watch links). Returns null for anything else.
+ */
+function canonicalFacebookUrl(url) {
+  let value = String(url || '').trim();
+  if (detectPlatform(value) !== 'facebook') return null;
+  if (!/^https?:\/\//i.test(value)) value = `https://${value}`;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.username || parsed.password || parsed.port) return null;
+  const path = parsed.pathname.replace(/\/+$/, '');
+  if (host === 'fb.watch') return `https://fb.watch${path}/`;
+  if (!/^((www|m|web|mbasic)\.)?facebook\.com$/.test(host)) return null;
+  if (/^\/watch$/i.test(path)) {
+    const v = parsed.searchParams.get('v');
+    return v && /^\d+$/.test(v) ? `https://www.facebook.com/watch/?v=${v}` : null;
+  }
+  // Shared links (/share/r/, /share/v/) are kept in the form Facebook issues them, with the trailing slash.
+  if (/^\/share\/[rv]\//i.test(path)) return `https://www.facebook.com${path}/`;
+  return `https://www.facebook.com${path}`;
+}
+
+module.exports = { SUPPORTED_PLATFORMS, detectPlatform, extractYouTubeId, extractInstagramShortcode, canonicalFacebookUrl };

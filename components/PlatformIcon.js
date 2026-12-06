@@ -20,6 +20,13 @@ export default function PlatformIcon({ platform, size = 40 }) {
       </LinearGradient>
     );
   }
+  if (platform === 'facebook') {
+    return (
+      <View style={[styles.box, box, { backgroundColor: PLATFORMS.facebook.color }]}>
+        <Ionicons name="logo-facebook" size={iconSize} color="#fff" />
+      </View>
+    );
+  }
   return (
     <View style={[styles.box, box, { backgroundColor: PLATFORMS.youtube.color }]}>
       <Ionicons name="logo-youtube" size={iconSize} color="#fff" />

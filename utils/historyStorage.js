@@ -8,7 +8,7 @@ export const MAX_HISTORY_RECORDS = 500;
 export const INTERRUPTED_MESSAGE =
   'This download was interrupted when the app closed. Fetch the video again on Home to download it.';
 
-const PLATFORMS = ['youtube', 'instagram'];
+const PLATFORMS = ['youtube', 'instagram', 'facebook'];
 const STATUSES = ['queued', 'preparing', 'downloading', 'completed', 'failed', 'cancelled'];
 const ACTIVE = ['queued', 'preparing', 'downloading'];
 

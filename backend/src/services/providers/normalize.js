@@ -10,13 +10,26 @@ const asNumber = (value) => {
 };
 const asString = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
+// Facebook's direct progressive files are labelled native_hd / native_sd.
+const NATIVE_LABELS = { native_hd: 'HD', native_sd: 'SD' };
+
 /** Quality from the shorter side, so portrait 720x1280 is "720p"; falls back to the label. */
 function qualityOf(entry) {
   const height = asNumber(entry.metadata?.height);
   const width = asNumber(entry.metadata?.width);
   const shortSide = height && width ? Math.min(height, width) : height;
   if (shortSide) return `${shortSide}p`;
-  return asString(entry.label);
+  const label = asString(entry.label);
+  return (label && NATIVE_LABELS[label.toLowerCase()]) || label;
+}
+
+/** Duration in seconds from documented metadata fields, or null. */
+function durationOf(metadata) {
+  const extra = isObject(metadata.additionalData) ? metadata.additionalData : {};
+  const seconds = asNumber(extra.length_in_second) ?? asNumber(metadata.duration);
+  if (seconds) return Math.round(seconds);
+  const ms = asNumber(extra.playable_duration_in_ms);
+  return ms ? Math.round(ms / 1000) : null;
 }
 
 /**
@@ -145,8 +158,7 @@ function normalizeVideoDetails(data, { platform, id }, { registerRender, onRende
     id,
     title: asString(metadata.title),
     thumbnail: asString(metadata.thumbnailUrl),
-    // The provider response has no verified duration field yet.
-    duration: null,
+    duration: durationOf(metadata),
     hasCompleteVideo: formats.some((f) => f.hasAudio && f.downloadUrl),
     separateAudioTracks: audioTrackCount,
     formats,
@@ -154,4 +166,4 @@ function normalizeVideoDetails(data, { platform, id }, { registerRender, onRende
   };
 }
 
-module.exports = { normalizeVideoDetails, normalizeFormat, dedupeFormats };
+module.exports = { normalizeVideoDetails, normalizeFormat, dedupeFormats, durationOf };

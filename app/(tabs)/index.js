@@ -114,7 +114,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Header title="Video Downloader" subtitle="Download videos from YouTube & Instagram" />
+          <Header title="Video Downloader" subtitle="Download videos from YouTube, Instagram & Facebook" />
 
           <Text style={styles.label}>Select Platform</Text>
           <View style={styles.platforms}>

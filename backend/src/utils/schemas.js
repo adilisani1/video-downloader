@@ -9,7 +9,7 @@ const videoInfoSchema = z
       .min(1, 'url is required')
       .max(2048, 'url is too long')
       .refine((value) => detectPlatform(value) !== null, {
-        message: 'Only YouTube and Instagram video URLs are supported',
+        message: 'Only YouTube, Instagram and Facebook video URLs are supported',
       }),
   })
   .strict();

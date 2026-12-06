@@ -12,6 +12,7 @@ export const COLORS = {
   success: '#34D399',
   youtube: '#FF0033',
   instagram: '#E1306C',
+  facebook: '#1877F2',
 };
 
 export const GRADIENTS = {

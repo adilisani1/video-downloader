@@ -15,6 +15,8 @@ const envSchema = z.object({
   CREDIT_MIN_REMAINING: z.coerce.number().int().min(0).default(20),
   CREDIT_COST_YOUTUBE: z.coerce.number().int().min(0).default(2),
   CREDIT_COST_INSTAGRAM: z.coerce.number().int().min(0).default(1),
+  // Provisional: the provider's exact Facebook cost is not confirmed.
+  CREDIT_COST_FACEBOOK: z.coerce.number().int().min(0).default(2),
   VIDEO_INFO_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   RAPIDAPI_KEY: z.string().optional().default(''),
   RAPIDAPI_HOST: z.string().optional().default(''),
@@ -44,7 +46,7 @@ module.exports = {
     dailyLimit: env.CREDIT_DAILY_LIMIT,
     monthlyLimit: env.CREDIT_MONTHLY_LIMIT,
     minRemaining: env.CREDIT_MIN_REMAINING,
-    costs: { youtube: env.CREDIT_COST_YOUTUBE, instagram: env.CREDIT_COST_INSTAGRAM },
+    costs: { youtube: env.CREDIT_COST_YOUTUBE, instagram: env.CREDIT_COST_INSTAGRAM, facebook: env.CREDIT_COST_FACEBOOK },
   },
   videoInfoRateLimitMax: env.VIDEO_INFO_RATE_LIMIT_MAX,
   rapidApi: {

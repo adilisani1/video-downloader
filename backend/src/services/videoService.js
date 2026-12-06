@@ -3,7 +3,8 @@ const config = require('../config/env');
 const AppError = require('../utils/AppError');
 const creditBudget = require('./creditBudgetInstance');
 const { wasNotCharged } = require('./creditBudget');
-const { detectPlatform, extractInstagramShortcode, extractYouTubeId } = require('../utils/platform');
+const { canonicalFacebookUrl, detectPlatform, extractInstagramShortcode, extractYouTubeId } = require('../utils/platform');
+const { getFacebookVideoDetails } = require('./providers/facebookService');
 const { createTtlCache } = require('../utils/ttlCache');
 const { getInstagramPostDetails } = require('./providers/instagramService');
 const { getYouTubeVideoDetails } = require('./providers/youtubeService');
@@ -47,6 +48,12 @@ async function getVideoInfo(url) {
     const shortcode = extractInstagramShortcode(url);
     if (!shortcode) throw new AppError('Could not read the Instagram post code.', 400, 'INVALID_URL');
     return cached(`instagram:${shortcode}`, config.credits.costs.instagram, () => getInstagramPostDetails(shortcode));
+  }
+
+  if (platform === 'facebook') {
+    const canonical = canonicalFacebookUrl(url);
+    if (!canonical) throw new AppError('Could not read the Facebook video link.', 400, 'INVALID_URL');
+    return cached(`facebook:${canonical}`, config.credits.costs.facebook, () => getFacebookVideoDetails(canonical));
   }
 
   throw new AppError('Unsupported or invalid video URL.', 400, 'UNSUPPORTED_URL');
