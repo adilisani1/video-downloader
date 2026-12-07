@@ -49,11 +49,14 @@ function createRenderService({
   executionTimeoutMs = renderConfig.executionTimeoutMs,
 } = {}) {
   function getEntry(renderId) {
-    const entry = store.get(renderId);
-    if (!entry) {
+    const found = store.lookup(renderId);
+    if (found.state === 'expired') {
+      throw new AppError('The preparation link has expired. Fetch the video again.', 410, 'RENDER_EXPIRED');
+    }
+    if (found.state !== 'ok') {
       throw new AppError('This video preparation was not found. Fetch the video again.', 404, 'RENDER_NOT_FOUND');
     }
-    return entry;
+    return found.entry;
   }
 
   function setJob(entry, changes) {
@@ -71,7 +74,7 @@ function createRenderService({
     const previous = entry.job?.status;
     if (status !== previous) {
       log('event', {
-        renderId: entry.id.slice(0, 8),
+        renderId: entry.logId,
         status,
         progress: Number.isFinite(event.progress) ? event.progress : null,
         outputHost: status === 'done' && event.output ? hostOf(event.output.url) : undefined,
@@ -127,7 +130,7 @@ function createRenderService({
     try {
       while (true) {
         try {
-          log('sse-connect', { renderId: entry.id.slice(0, 8), attempt: reconnects + 1, host: hostOf(entry.config.sseStatusUrl) });
+          log('sse-connect', { renderId: entry.logId, attempt: reconnects + 1, host: hostOf(entry.config.sseStatusUrl) });
           const stream = await http.stream(entry.config.sseStatusUrl, { signal: controller.signal });
           let buffer = '';
           for await (const chunk of stream) {
@@ -140,7 +143,7 @@ function createRenderService({
           }
         } catch (err) {
           // Only the error code / HTTP status is logged (URLs are signed).
-          log('sse-error', { renderId: entry.id.slice(0, 8), code: err?.code || null, httpStatus: err?.response?.status ?? null });
+          log('sse-error', { renderId: entry.logId, code: err?.code || null, httpStatus: err?.response?.status ?? null });
         }
 
         if (entry.job?.status === 'done' || entry.job?.status === 'failed') return;
@@ -149,7 +152,7 @@ function createRenderService({
           return;
         }
         if (reconnects >= maxReconnects) {
-          log('sse-gave-up', { renderId: entry.id.slice(0, 8), lastStatus: entry.job?.status ?? null });
+          log('sse-gave-up', { renderId: entry.logId, lastStatus: entry.job?.status ?? null });
           fail(entry, 'Lost connection while preparing the video. Tap Retry.');
           return;
         }
@@ -187,7 +190,7 @@ function createRenderService({
     try {
       response = await http.get(entry.config.executionUrl, { timeout: executionTimeoutMs });
     } catch (err) {
-      log('execute-error', { renderId: entry.id.slice(0, 8), code: err?.code || null });
+      log('execute-error', { renderId: entry.logId, code: err?.code || null });
       if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
         throw new AppError('The preparation server took too long to respond.', 504, 'RENDER_TIMEOUT');
       }
@@ -196,7 +199,7 @@ function createRenderService({
 
     const { status } = response;
     log('execute', {
-      renderId: entry.id.slice(0, 8),
+      renderId: entry.logId,
       httpStatus: status,
       bodyStatus: typeof response.data?.status === 'string' ? response.data.status : null,
       bodyFields: response.data && typeof response.data === 'object' ? Object.keys(response.data) : typeof response.data,
@@ -255,8 +258,20 @@ function createRenderService({
       return view(entry);
     },
 
+    /**
+     * Never executes a render. If this instance rebuilt the entry from a token (restart or another
+     * instance started the job), it re-attaches to the provider's status stream, which reports the
+     * current state (a finished job replays its final "done" event; an unknown/expired job reports
+     * not_found), and answers "pending" until the first event arrives.
+     */
     status(renderId) {
-      return view(getEntry(renderId));
+      const entry = getEntry(renderId);
+      if (entry.recovered && !entry.job) {
+        log('recover', { renderId: entry.logId });
+        setJob(entry, { status: 'pending', progress: null, error: null, output: null });
+        watch(entry);
+      }
+      return view(entry);
     },
   };
 }

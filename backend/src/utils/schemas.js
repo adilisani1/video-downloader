@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { detectPlatform } = require('./platform');
+const { MAX_TOKEN_LENGTH, TOKEN_PATTERN } = require('../services/render/renderToken');
 
 const videoInfoSchema = z
   .object({
@@ -15,7 +16,11 @@ const videoInfoSchema = z
   .strict();
 
 const renderParamsSchema = z.object({
-  renderId: z.string().uuid('Invalid render id'),
+  // Memory-only UUIDs (older ids / no secret) or encrypted self-contained tokens.
+  renderId: z
+    .string()
+    .max(MAX_TOKEN_LENGTH, 'Invalid render id')
+    .refine((id) => z.string().uuid().safeParse(id).success || TOKEN_PATTERN.test(id), 'Invalid render id'),
 });
 
 module.exports = { videoInfoSchema, renderParamsSchema };

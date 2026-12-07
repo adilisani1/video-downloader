@@ -1,5 +1,6 @@
 const dotenv = require('dotenv');
 const { z } = require('zod');
+const { parseSecret } = require('../services/render/renderToken');
 
 dotenv.config({ quiet: true });
 
@@ -20,6 +21,12 @@ const envSchema = z.object({
   VIDEO_INFO_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   RAPIDAPI_KEY: z.string().optional().default(''),
   RAPIDAPI_HOST: z.string().optional().default(''),
+  // 32-byte key (64 hex chars or base64) for encrypted, restart-proof render ids. Same value on every instance.
+  RENDER_TOKEN_SECRET: z
+    .string()
+    .optional()
+    .default('')
+    .refine((value) => !value.trim() || parseSecret(value) !== null, 'must be 32 bytes: 64 hex characters or base64'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -54,4 +61,6 @@ module.exports = {
     host: env.RAPIDAPI_HOST,
     isConfigured: Boolean(env.RAPIDAPI_KEY && env.RAPIDAPI_HOST),
   },
+  // Never logged. Empty means memory-only render ids (previous behaviour).
+  renderTokenSecret: env.RENDER_TOKEN_SECRET.trim(),
 };
