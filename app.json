@@ -39,6 +39,12 @@
         }
       ],
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b3aa8435-5d7b-4583-babd-359451941e79"
+      }
+    },
+    "owner": "aadil"
   }
 }
