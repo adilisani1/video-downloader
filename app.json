@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "video-downloader",
+    "name": "Video Downloader",
     "slug": "video-downloader",
     "scheme": "videodownloader",
     "version": "1.0.0",
@@ -11,8 +11,10 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.adilisani.videodownloader",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1E014C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

@@ -1,13 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { COLORS, FONT, RADIUS, SPACING } from '../constants/theme';
 
 export default function Header({ title, subtitle }) {
   return (
     <View style={styles.row}>
-      <View style={styles.logo}>
-        <Ionicons name="download" size={20} color={COLORS.text} />
-      </View>
+      <Image source={require('../assets/logo.png')} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -22,9 +19,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: SPACING.md,
   },
   texts: { flex: 1 },
