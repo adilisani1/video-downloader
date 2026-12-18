@@ -7,7 +7,7 @@ import FormatRow from './FormatRow';
 import PlatformIcon from './PlatformIcon';
 
 export default function VideoInfoCard({ info, selectedKey, onSelect }) {
-  // At most two options with audio (about 720p and 480p); video-only formats are not offered.
+  // Up to three options with audio (about 1080p, 720p and 480p); video-only formats are not offered.
   const formats = selectQualityOptions(info.formats);
   const hasPrepared = formats.some(isPreparedDownload);
   const issues = Array.isArray(info.renderIssues) ? info.renderIssues : [];

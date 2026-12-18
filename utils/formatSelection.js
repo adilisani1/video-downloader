@@ -82,29 +82,38 @@ function bestIn(candidates, min, max) {
 }
 
 /**
- * The quality options shown to users: at most two downloadable formats WITH audio, targeting 720p and 480p.
- * - Higher option: the best format above 480p and up to 720p; if none, the smallest one above 720p.
- * - Lower option: the best format at or below 480p.
+ * The quality options shown to users: up to three downloadable formats WITH audio,
+ * targeting about 1080p, 720p and 480p.
+ * - 1080p option: the best format above 720p and up to 1080p.
+ * - 720p option: the best format above 480p and up to 720p.
+ * - 480p option: the best format at or below 480p.
+ * If none of these exist, the smallest format above 1080p is offered instead.
  * Video-only formats are never offered. Labels stay the real resolution (a 360p file is shown as 360p).
- * Ordered highest first, so the 720p option is the default when it exists.
+ * Ordered highest first; the default selection is the 720p option (see defaultOption).
  */
 export function selectQualityOptions(formats) {
   const candidates = (Array.isArray(formats) ? formats : [])
     .filter((f) => f?.hasAudio && isDownloadable(f))
     .map((format) => ({ format, res: resolutionOf(format) }));
-  const above720 = candidates
-    .filter((c) => c.res !== null && c.res > 720)
-    .sort((a, b) => a.res - b.res || preference(b.format) - preference(a.format))[0]?.format || null;
-  const high = bestIn(candidates, 480, 720) || above720;
-  const low = bestIn(candidates, 0, 480);
-  const options = [high, low].filter(Boolean);
+  const options = [bestIn(candidates, 720, 1080), bestIn(candidates, 480, 720), bestIn(candidates, 0, 480)].filter(Boolean);
+  if (options.length > 0) return options;
+
+  const above1080 = candidates
+    .filter((c) => c.res !== null && c.res > 1080)
+    .sort((a, b) => a.res - b.res || preference(b.format) - preference(a.format))[0]?.format;
+  if (above1080) return [above1080];
   // Unknown resolution only when nothing else is usable.
-  if (options.length === 0) {
-    const unknown = candidates.filter((c) => c.res === null).map((c) => c.format);
-    unknown.sort((a, b) => preference(b) - preference(a));
-    return unknown.slice(0, 2);
-  }
-  return options;
+  const unknown = candidates.filter((c) => c.res === null).map((c) => c.format);
+  unknown.sort((a, b) => preference(b) - preference(a));
+  return unknown.slice(0, 2);
+}
+
+/** Default choice: the option in the 481-720 range when present, otherwise the first (highest) option. */
+export function defaultOption(options) {
+  return options.find((f) => {
+    const res = resolutionOf(f);
+    return res !== null && res > 480 && res <= 720;
+  }) || options[0] || null;
 }
 
 /**
@@ -122,7 +131,7 @@ export const formatKey = (format) =>
 /**
  * Works out the selected format for the current video on every render.
  * - A manual choice is used only if it is still one of the offered quality options.
- * - Otherwise the first option (720p when available) is used. Options always have audio.
+ * - Otherwise the 720p option is used (or the highest option when there is no 720p). Options always have audio.
  * Returns { key, format, auto } or null.
  */
 export function resolveSelection(formats, manualKey) {
@@ -131,7 +140,7 @@ export function resolveSelection(formats, manualKey) {
     const manual = options.find((f) => formatKey(f) === manualKey);
     if (manual) return { key: manualKey, format: manual, auto: false };
   }
-  const best = options[0];
+  const best = defaultOption(options);
   if (!best) return null;
   return { key: formatKey(best), format: best, auto: true };
 }
